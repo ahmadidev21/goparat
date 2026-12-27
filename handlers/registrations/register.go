@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
-	"log"
 	"math/big"
 	"net/http"
 	"strings"
@@ -226,44 +225,45 @@ func Store(r *web.Request) *web.Response {
 				},
 			)
 		}
-		
 
 		// Mobile-only registration: dispatch simulated SMS.
 
-// Encrypt OTP because the Job needs the original code.
-encryptedCode, err := crypt.EncryptString(ctx, verificationCode)
-if err != nil {
-    return err
-}
+		// Encrypt OTP because the Job needs the original code.
+		encryptedCode, err := crypt.EncryptString(ctx, verificationCode)
+		if err != nil {
+			return err
+		}
+
+		// Queue the SMS Mock Job.
+		_, err = queue.Dispatch(ctx, jobs.WriteSMSMock{
+			Recipient:     *form.Mobile,
+			EncryptedCode: encryptedCode,
+		})
 
 
-// Queue the SMS Mock Job.
-_, err = queue.Dispatch(ctx, jobs.WriteSMSMock{
-    Recipient:     *form.Mobile,
-    EncryptedCode: encryptedCode,
-})
-		return nil
+		return err
 	})
 
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	// 11. Temporary development output for mobile-only registration.
+	// 11.#TroubleShooting
+	// Temporary development output for mobile-only registration. 
 	// Remove this after implementing the SMS Mock Job.
-	if form.Email == nil {
-		log.Printf(
-			"[DEV ONLY] Verification code for user %d: %s",
-			user.ID,
-			verificationCode,
-		)
-	}
+	// if form.Email == nil {
+	// 	log.Printf(
+	// 		"[DEV ONLY] Verification code for user %d: %s",
+	// 		user.ID,
+	// 		verificationCode,
+	// 	)
+	// }
 
 	// 12. Response
 	message := "ثبت‌نام انجام شد. کد فعال‌سازی در صف ارسال ایمیل قرار گرفت."
 
 	if form.Email == nil {
-		message = "ثبت‌نام انجام شد. ارسال پیامک در مرحله بعد پیاده‌سازی می‌شود."
+		message = "ثبت‌نام انجام شد. کد فعال‌سازی در صف پردازش پیامک شبیه‌سازی‌شده قرار گرفت"
 	}
 
 	return web.JSON(map[string]any{
