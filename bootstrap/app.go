@@ -15,6 +15,7 @@ import (
 	"app/database/seeders"
 	"app/jobs"
 	"app/listeners"
+	"app/mailers"
 	"app/models"
 	"app/resources"
 	"app/routes"
@@ -29,6 +30,7 @@ func Options() laravel.Options {
 			Channels: routes.Channels,
 			Health:   "/up",
 		},
+
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
 
@@ -37,6 +39,7 @@ func Options() laravel.Options {
 				ErrorPage: "Error",
 			})
 		},
+
 		Views: resources.Views,
 
 		Drivers:    []db.Driver{postgres.Driver},
@@ -50,6 +53,19 @@ func Options() laravel.Options {
 		Jobs:      jobs.All,
 
 		Services: laravel.BuildServices(services.New),
+
+		Register: func(app *laravel.Registrar) error {
+			env := app.Env()
+
+			app.Mailer("gmail", &mailers.Gmail{
+				Host:     env.String("MAIL_HOST", "smtp.gmail.com"),
+				Port:     env.Int("MAIL_PORT", 587),
+				Username: env.Require("MAIL_USERNAME"),
+				Password: env.Require("MAIL_PASSWORD"),
+			})
+
+			return nil
+		},
 	}
 }
 
