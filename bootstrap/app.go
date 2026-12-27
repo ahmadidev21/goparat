@@ -31,6 +31,10 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 
+		Users: []laravel.UserProvider{
+			laravel.Users[models.User](models.UserProvider{}),
+		},
+
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
 
