@@ -10,14 +10,17 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/mail"
 	"go.laravel.com/model"
+	"go.laravel.com/queue"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/jobs"
 	"app/mails"
 	"app/models"
 )
@@ -225,7 +228,20 @@ func Store(r *web.Request) *web.Response {
 		}
 		
 
-		// SMS Mock will be implemented in the next step.
+		// Mobile-only registration: dispatch simulated SMS.
+
+// Encrypt OTP because the Job needs the original code.
+encryptedCode, err := crypt.EncryptString(ctx, verificationCode)
+if err != nil {
+    return err
+}
+
+
+// Queue the SMS Mock Job.
+_, err = queue.Dispatch(ctx, jobs.WriteSMSMock{
+    Recipient:     *form.Mobile,
+    EncryptedCode: encryptedCode,
+})
 		return nil
 	})
 
