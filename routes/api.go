@@ -11,7 +11,7 @@ import (
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
-	route.Get("/register", registrations.Store)
+	route.Post("/register", registrations.Store)
 }
 
 func version(*web.Request) *web.Response {
