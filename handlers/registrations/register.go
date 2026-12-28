@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/services"
 )
 
 func Store(r *web.Request) *web.Response {
@@ -100,6 +101,8 @@ func Store(r *web.Request) *web.Response {
 		Password: hashedPassword,
 	}
 
+	otpTTL := services.From(r).OTP.TTL
+
 	// Create user, save verification code and queue delivery.
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if err := model.Create(ctx, &user); err != nil {
@@ -119,7 +122,7 @@ func Store(r *web.Request) *web.Response {
 		}
 
 		// Set expiration time.
-		expiresAt := time.Now().UTC().Add(10 * time.Minute)
+		expiresAt := time.Now().UTC().Add(otpTTL)
 
 		// Save verification code and expiration.
 		if err := model.Update(ctx, &user, db.Values{
@@ -135,6 +138,7 @@ func Store(r *web.Request) *web.Response {
 			form.Email,
 			form.Mobile,
 			code,
+			otpTTL,
 		)
 	})
 

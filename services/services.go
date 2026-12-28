@@ -14,17 +14,31 @@ type JWTConfig struct {
 	AccessTTL time.Duration
 }
 
+type OTPConfig struct {
+	TTL time.Duration
+}
+
 type Services struct {
 	JWT JWTConfig
+	OTP OTPConfig
 }
 
 func New(env *config.Env, app *laravel.App) Services {
 	return Services{
+
 		JWT: JWTConfig{
 			Secret: env.Require("JWT_SECRET"),
 			AccessTTL: env.Value(
 				"JWT_ACCESS_TTL",
 				15*time.Minute,
+				parsePositiveDuration,
+			),
+		},
+
+		OTP: OTPConfig{
+			TTL: env.Value(
+				"OTP_TTL",
+				120*time.Second,
 				parsePositiveDuration,
 			),
 		},
