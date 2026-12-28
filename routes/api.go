@@ -2,22 +2,53 @@ package routes
 
 import (
 	laravel "go.laravel.com"
+	laravelauth "go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/auth"
+	authhandler "app/handlers/auth"
 	"app/handlers/registrations"
+	"app/models"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
-	route.Get("/version", version)
 
+	//public
+	route.Get("/version", version)
 	route.Post("/register", registrations.Store)
 	route.Post("/verify-registration", registrations.VerifyRegistration)
-	route.Post("/login", auth.Login)
+	route.Post("/login", authhandler.Login)
+
+
+	//Protected routes
+    route.Group(func(route *routing.Router) {
+        protected := route.Middleware(
+            laravelauth.Via[models.User](authhandler.Authenticate),
+        )
+
+        protected.Get("/me", authhandler.Me)
+    })
+
+	//admin
+    route.Group(func(route *routing.Router) {
+        admin := route.Middleware(
+            laravelauth.Via[models.User](authhandler.Authenticate),
+        )
+
+        admin.Get("/admin/me", authhandler.Me)
+    })
+
+	// Protected routes
+	// route.Group(func(route *routing.Router) {
+	// 	route.Middleware(
+	// 		laravelauth.Via[models.User](authhandler.Authenticate),
+	// 	).Get("/me", authhandler.Me)
+	// })
 }
 
 func version(*web.Request) *web.Response {
-	return web.JSON(map[string]string{"laravel": laravel.Version})
+	return web.JSON(map[string]string{
+		"laravel": laravel.Version,
+	})
 }
