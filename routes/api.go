@@ -1,6 +1,8 @@
 package routes
 
 import (
+	appmiddleware "app/middleware"
+
 	laravel "go.laravel.com"
 	laravelauth "go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -14,30 +16,29 @@ import (
 
 func API(route *routing.Router, cfg *config.Config) {
 
-	//public
+	// Public Routes
 	route.Get("/version", version)
 	route.Post("/register", registrations.Store)
 	route.Post("/verify-registration", registrations.VerifyRegistration)
 	route.Post("/login", authhandler.Login)
 
+	// Private Routes
+	route.Group(func(route *routing.Router) {
+		protected := route.Middleware(
+			laravelauth.Via[models.User](authhandler.Authenticate),
+		)
 
-	//Protected routes
-    route.Group(func(route *routing.Router) {
-        protected := route.Middleware(
-            laravelauth.Via[models.User](authhandler.Authenticate),
-        )
+		protected.Get("/me", authhandler.Me)
+	})
 
-        protected.Get("/me", authhandler.Me)
-    })
+	// Admin Routes
+	route.Group(func(route *routing.Router) {
+		admin := route.Middleware(
+			laravelauth.Via[models.User](authhandler.Authenticate), appmiddleware.Admin{},
+		)
 
-	//admin
-    route.Group(func(route *routing.Router) {
-        admin := route.Middleware(
-            laravelauth.Via[models.User](authhandler.Authenticate),
-        )
-
-        admin.Get("/admin/me", authhandler.Me)
-    })
+		admin.Get("/admin/me", authhandler.Me)
+	})
 
 	// Protected routes
 	// route.Group(func(route *routing.Router) {
