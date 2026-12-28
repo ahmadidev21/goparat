@@ -20,6 +20,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 	route.Post("/register", registrations.Store)
 	route.Post("/verify-registration", registrations.VerifyRegistration)
+	route.Post("/resend-verification-code", registrations.ResendVerificationCode)
 	route.Post("/login", authhandler.Login)
 
 	// Private Routes
